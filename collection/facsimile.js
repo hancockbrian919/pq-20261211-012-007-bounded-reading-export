@@ -34,13 +34,61 @@ function ink(x, y, tone, version) {
   return y > 194 && y < 199 && x > 104 && x < 143;
 }
 
+// 成套通信的影印示意：纸底平整、留白多、笔画成排，压缩后体积小，
+// 便于慢网现场在首屏只取一到两张图。
+function letterInk(x, y, tone, version) {
+  if (x < 16 || x > 160) return false;
+  // 外框与页眉线
+  if ((y === 14 || y === 214) && x >= 16 && x <= 160) return true;
+  if ((x === 16 || x === 160) && y >= 14 && y <= 214) return true;
+  // 标题粗线（随版次/页调长度）
+  if (y >= 26 && y <= 33) {
+    const edge = 70 + ((tone * 11 + version * 13) % 56);
+    return x >= 24 && x <= edge && (y - 26) % 2 === 0;
+  }
+  // 正文行：每行由若干长短不一的笔画段组成
+  for (let line = 0; line < 14; line++) {
+    const top = 46 + line * 11;
+    if (y < top || y > top + 3) continue;
+    const seed = (line * 31 + tone * 7 + version * 17) % 97;
+    let cursor = 24;
+    let segment = 0;
+    while (cursor < 152) {
+      const run = 5 + ((seed + segment * 13 + line) % 11);
+      const gap = 2 + ((seed + segment * 7) % 4);
+      if (x >= cursor && x < cursor + run) {
+        // 笔画内留少量缺口，模拟手写字的不均匀
+        return (x + y + segment + tone) % 9 !== 0;
+      }
+      cursor += run + gap;
+      segment++;
+    }
+  }
+  // 页码块
+  if (y >= 200 && y <= 207) {
+    const edge = 96 + ((tone + version) % 18);
+    return x >= 84 && x <= edge && (y % 2 === 0);
+  }
+  return false;
+}
+
 export function facsimile(leaf) {
   const data = Buffer.alloc((width + 1) * height);
+  const letterStyle = leaf.style === 'letter';
   for (let row = 0; row < height; row++) {
     for (let column = 0; column < width; column++) {
-      const shade = (row * 13 + column * 31 + (row ^ column)) % 25;
-      const grain = ink(column, row, leaf.tone, leaf.version);
-      data[row * (width + 1) + column + 1] = grain ? 58 + shade : 227 + shade;
+      let shade;
+      let grain;
+      if (letterStyle) {
+        // 低幅纸纹，大部分像素接近同一底色，利于 deflate
+        shade = (row * 5 + column * 11 + (row ^ column)) % 5;
+        grain = letterInk(column, row, leaf.tone, leaf.version ?? 1);
+        data[row * (width + 1) + column + 1] = grain ? 48 + shade * 6 : 238 + shade;
+      } else {
+        shade = (row * 13 + column * 31 + (row ^ column)) % 25;
+        grain = ink(column, row, leaf.tone, leaf.version);
+        data[row * (width + 1) + column + 1] = grain ? 58 + shade : 227 + shade;
+      }
     }
   }
   const head = Buffer.alloc(13);
@@ -50,7 +98,7 @@ export function facsimile(leaf) {
   return Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     chunk('IHDR', head),
-    chunk('IDAT', deflateSync(data)),
+    chunk('IDAT', deflateSync(data, {level: 9})),
     chunk('IEND', Buffer.alloc(0)),
   ]);
 }

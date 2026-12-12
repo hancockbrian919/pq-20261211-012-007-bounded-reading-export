@@ -78,7 +78,7 @@ export function server(store, assets) {
         return json(response, 201, {mode}, {'set-cookie': `trail_id=${id}; HttpOnly; SameSite=Strict; Path=/`});
       }
       const id = identify(request);
-      const command = url.pathname.match(/^\/api\/act\/([a-z]+)$/u);
+      const command = url.pathname.match(/^\/api\/act\/([a-z][a-z0-9_]*)$/u);
       if (command) {
         requireThat(request.method === 'POST', 'wrong_method', '办理需要 POST', 405);
         requireThat(id, 'not_enrolled', '请先选择研学席', 401);

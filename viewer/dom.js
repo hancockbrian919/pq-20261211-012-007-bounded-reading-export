@@ -4,7 +4,10 @@ export function element(tag, attributes = {}, ...children) {
     if (value === undefined || value === false) continue;
     node.setAttribute(name, value === true ? '' : value);
   }
-  node.append(...children);
+  for (const child of children) {
+    if (child === null || child === undefined || child === false) continue;
+    node.append(child);
+  }
   return node;
 }
 

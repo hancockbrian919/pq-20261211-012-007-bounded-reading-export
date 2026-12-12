@@ -1,3 +1,5 @@
+import {lettersVolume} from './letters.js';
+
 const leaf = (title, paragraphs, tone) => ({title, paragraphs, tone});
 const volumes = {
   docks: {
@@ -36,6 +38,7 @@ const volumes = {
       },
     },
   },
+  letters: lettersVolume(),
   alumni: {
     name: '校友研究卷首及附记',
     accession: 'AL-027',

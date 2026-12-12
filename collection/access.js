@@ -1,6 +1,7 @@
 import {lookup, locator} from './books.js';
 
 export function allowed(leaf, mode) {
+  if (leaf && leaf.onsiteOnly === true) return mode === 'onsite';
   if (leaf.book === 'campus' && leaf.page === 3) return mode === 'onsite';
   return true;
 }
@@ -10,10 +11,11 @@ export function catalogPage(book, version, mode) {
   if (!issue) return null;
   return {
     id: issue.id, name: issue.name, accession: issue.accession, version, date: issue.date,
-    leaves: issue.leaves.map(({title}, i) => ({
+    leaves: issue.leaves.map((entry, i) => ({
       number: i + 1,
-      title,
-      available: allowed({book, version, page: i + 1}, mode),
+      title: entry.title,
+      available: allowed({book, version, page: i + 1, ...entry}, mode),
+      ...(entry.onsiteOnly ? {onsiteOnly: true} : {}),
     })),
   };
 }

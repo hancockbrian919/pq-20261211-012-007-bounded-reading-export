@@ -6,6 +6,9 @@ import {requireThat} from '../trail/requirements.js';
 import {reading, activeStop, trailed} from '../trail/progress.js';
 import {modes} from '../trail/course.js';
 import {downloadable, outline, section} from '../portfolio/packet.js';
+import {
+  selectionView, buildSelectionExport, renderSelection, selectionFilename,
+} from '../selection/desk.js';
 
 function findPage(mode, book, version, number) {
   const raw = locator(book, Number(version), Number(number));
@@ -49,6 +52,19 @@ export function browse(request, response, url, state, send, json) {
     const leaf = findPage(state.mode, page[1], page[2], page[3]);
     if (page[4]) return bytes(leaf, request, response, send);
     return json(response, 200, readingPage(leaf.book, leaf.version, leaf.page, state.mode));
+  }
+  if (pathname === '/api/selection') return json(response, 200, selectionView(state));
+  const selectionExport = pathname.match(/^\/api\/selection\/export(?:\.txt)?$/u);
+  if (selectionExport) {
+    const snapshot = buildSelectionExport(state, url, state.mode, new Date());
+    const filename = selectionFilename(snapshot);
+    return send(response, 200, 'text/plain; charset=utf-8', renderSelection(snapshot), {
+      'cache-control': 'no-store',
+      'content-disposition': `attachment; filename="${filename}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    });
+  }
+  if (pathname === '/api/selection/preview') {
+    return json(response, 200, buildSelectionExport(state, url, state.mode, new Date()));
   }
   const privatePacket = pathname.match(/^\/api\/portfolio(\/([a-z]+)|\.txt)?$/u);
   requireThat(privatePacket, 'missing', '查询入口不存在', 404);

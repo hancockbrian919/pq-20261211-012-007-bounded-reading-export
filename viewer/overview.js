@@ -22,6 +22,7 @@ export function overview(host, seat, state, handlers) {
   });
   host.replaceChildren(element('ol', {class: 'stops'}, ...stops));
   const extras = element('div', {class: 'actions'},
+    button('选页快读 · 成套通信', handlers.selection, {class: 'secondary', 'data-selection': true}),
     button('工作版回看', handlers.history, {class: 'secondary', 'data-history': true}));
   if (!state.active) {
     extras.prepend(button(state.issued ? '查看完成册' : '生成完成册', handlers.packet, {'data-packet': true}));

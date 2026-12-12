@@ -64,12 +64,26 @@ async function openHistory() {
   }, signal);
 }
 
+async function openSelection() {
+  const selected = view('selection', null, workspace);
+  const signal = selected.controller.signal;
+  await guard(async () => {
+    const [data, module] = await Promise.all([query('selection', {signal}), import('./selection.js')]);
+    if (!signal.aborted) selected.update = module.selection(workspace, data, {signal, submit, guard});
+  }, signal);
+}
+
 async function reconcile() {
   await refresh();
   const selected = active;
   if (selected?.kind === 'reader' && selected.update) {
     const signal = selected.controller.signal;
     const data = await query('step/' + selected.id, {signal});
+    if (!signal.aborted) selected.update(data);
+  }
+  if (selected?.kind === 'selection' && selected.update) {
+    const signal = selected.controller.signal;
+    const data = await query('selection', {signal});
     if (!signal.aborted) selected.update(data);
   }
 }
@@ -117,6 +131,7 @@ const handlers = {
   open: openStep,
   packet: openPacket,
   history: openHistory,
+  selection: openSelection,
   enrol: mode => guard(async () => {
     if (busy) return;
     busy = true;

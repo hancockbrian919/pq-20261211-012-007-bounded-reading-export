@@ -1,7 +1,10 @@
 import {catalogPage} from '../collection/access.js';
 import {modes, order, stops} from './course.js';
 import {evidence, mark, record, remove} from '../portfolio/notes.js';
+import {selectionAction} from '../selection/desk.js';
 import {requireThat, own} from './requirements.js';
+
+const selectionOperations = new Set(['select_range', 'select_mark', 'select_quote', 'select_remove']);
 
 export function enrollment(mode) {
   own(modes, mode, '阅览席');
@@ -10,6 +13,7 @@ export function enrollment(mode) {
     revision: 0,
     progress: Object.fromEntries(order.map(id => [id, {seen: {}, notes: {}, done: null}])),
     portfolio: null,
+    selection: {domains: {}},
   };
 }
 
@@ -54,6 +58,7 @@ function complete(state, activity, _, at) {
 const transitions = {mark, note: record, remove, complete};
 
 export function takeAction(state, operation, input, at) {
+  if (selectionOperations.has(operation)) return selectionAction(state, operation, input, at);
   const activity = own(stops, input.step, '研学点');
   requireThat(activity.id === activeStop(state), 'inactive_step', '当前只可办理正在研学的一站', 409);
   return own(transitions, operation, '研学操作')(state, activity, input, at);
